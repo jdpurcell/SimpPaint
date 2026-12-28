@@ -1,0 +1,47 @@
+name: Release
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    name: macOS arm64 DMG
+    runs-on: xcode-27
+    timeout-minutes: 100
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Build app
+        run: |
+          xcodebuild -scheme SimpPaint -configuration Release -destination 'platform=macOS,arch=arm64' \
+            -derivedDataPath "$RUNNER_TEMP/DerivedData" build
+
+      - name: Sign, package, and notarize
+        shell: pwsh
+        env:
+          APPLE_DEVID_APP_CERT_DATA: ${{ secrets.APPLE_DEVID_APP_CERT_DATA }}
+          APPLE_DEVID_APP_CERT_PASS: ${{ secrets.APPLE_DEVID_APP_CERT_PASS }}
+          APPLE_ID_USER: ${{ secrets.APPLE_ID_USER }}
+          APPLE_ID_PASS: ${{ secrets.APPLE_ID_PASS }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          foreach ($name in @('APPLE_DEVID_APP_CERT_DATA', 'APPLE_DEVID_APP_CERT_PASS', 'APPLE_ID_USER', 'APPLE_ID_PASS')) {
+            if (-not [Environment]::GetEnvironmentVariable($name)) {
+              throw "Missing required secret: $name"
+            }
+          }
+          & ./scripts/install_cert_macos.ps1
+          if (-not $env:APPLE_DEVID_APP_CERT_NAME) { throw 'Certificate installation did not return a signing identity.' }
+          bash scripts/package-release.sh
+
+      - name: Upload DMG
+        uses: actions/upload-artifact@v7
+        with:
+          path: dist/SimpPaint-*-macOS-arm64.dmg
+          if-no-files-found: error
+          archive: false

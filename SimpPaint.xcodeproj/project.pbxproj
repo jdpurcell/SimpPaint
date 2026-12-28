@@ -1,0 +1,435 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		C5B2E040336F4D1381617101 /* AppIcon.icns in Resources */ = {isa = PBXBuildFile; fileRef = C5B2E040336F4D1381617102 /* AppIcon.icns */; };
+		B86B9F3749F5250F283B00DB /* Effects.swift in Sources */ = {isa = PBXBuildFile; fileRef = 385B853B5B7FBDB24EBA51AF /* Effects.swift */; };
+		B992BFCA6B574AD3271B3811 /* NewImage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5CEE13B6782C0C29FE634981 /* NewImage.swift */; };
+		1C052E83EC483B2B7FA7877D /* Resize.swift in Sources */ = {isa = PBXBuildFile; fileRef = 90E47075AD3DBA96340BFE16 /* Resize.swift */; };
+		75592FA919F8457AABBBA860 /* Save.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2EF43F6E01844FBDA3863B60 /* Save.swift */; };
+		4294D9531408DCBB64446FCC /* Geometry.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8F5119C750AF6314F0E9DE05 /* Geometry.swift */; };
+		6994981C266AF90B2FE09F53 /* Raster.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE465A4935014A11DB3424CB /* Raster.swift */; };
+		E3218ECEB463B728C8BCB6F9 /* Effects.swift in Sources */ = {isa = PBXBuildFile; fileRef = 385B853B5B7FBDB24EBA51AF /* Effects.swift */; };
+		40997F74BEC0F7CC7C08622F /* NewImage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5CEE13B6782C0C29FE634981 /* NewImage.swift */; };
+		8C35B0F8AA5A98203BA3E193 /* Resize.swift in Sources */ = {isa = PBXBuildFile; fileRef = 90E47075AD3DBA96340BFE16 /* Resize.swift */; };
+		B56813EB3A9A44B496022E18 /* Save.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2EF43F6E01844FBDA3863B60 /* Save.swift */; };
+		C6413CE82C0D4508C07C38A4 /* EditHistory.swift in Sources */ = {isa = PBXBuildFile; fileRef = 455C2CF1D2A4874C6A374A32 /* EditHistory.swift */; };
+		D0A54B6FE0D643B64C93A80B /* SimpPaintApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 267B4E4E9B06655F32FAB0E2 /* SimpPaintApp.swift */; };
+		EBA4C9D4D09773935076DDA6 /* Geometry.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8F5119C750AF6314F0E9DE05 /* Geometry.swift */; };
+		F55DF38FA79A48EF7BDCD1A5 /* EditorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F2B49A4E275818A3E4DA5189 /* EditorTests.swift */; };
+		F639971CEAFD7564F74C8F7C /* EditHistory.swift in Sources */ = {isa = PBXBuildFile; fileRef = 455C2CF1D2A4874C6A374A32 /* EditHistory.swift */; };
+		F900AD81600A2F189B8857B8 /* Raster.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE465A4935014A11DB3424CB /* Raster.swift */; };
+		FBABC6FD37BAF0818E8736F3 /* CanvasView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A5DCF07DECB02750D27AD6C0 /* CanvasView.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		C5B2E040336F4D1381617102 /* AppIcon.icns */ = {isa = PBXFileReference; lastKnownFileType = image.icns; path = AppIcon.icns; sourceTree = "<group>"; };
+		C5B2E040336F4D1381617103 /* AppIcon.svg */ = {isa = PBXFileReference; lastKnownFileType = text.xml.svg; path = AppIcon.svg; sourceTree = "<group>"; };
+		1F7AC2B6D4B764F46D1D5C34 /* SimpPaint.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = SimpPaint.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		267B4E4E9B06655F32FAB0E2 /* SimpPaintApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SimpPaintApp.swift; sourceTree = "<group>"; };
+		455C2CF1D2A4874C6A374A32 /* EditHistory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditHistory.swift; sourceTree = "<group>"; };
+		8F5119C750AF6314F0E9DE05 /* Geometry.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Geometry.swift; sourceTree = "<group>"; };
+		385B853B5B7FBDB24EBA51AF /* Effects.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Effects.swift; sourceTree = "<group>"; };
+		5CEE13B6782C0C29FE634981 /* NewImage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NewImage.swift; sourceTree = "<group>"; };
+		90E47075AD3DBA96340BFE16 /* Resize.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Resize.swift; sourceTree = "<group>"; };
+		2EF43F6E01844FBDA3863B60 /* Save.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Save.swift; sourceTree = "<group>"; };
+		A5DCF07DECB02750D27AD6C0 /* CanvasView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CanvasView.swift; sourceTree = "<group>"; };
+		B63E45FB7312133A8ACE6C70 /* SimpPaintTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = SimpPaintTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		F2B49A4E275818A3E4DA5189 /* EditorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditorTests.swift; sourceTree = "<group>"; };
+		FE465A4935014A11DB3424CB /* Raster.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Raster.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXGroup section */
+		C5B2E040336F4D1381617104 /* Assets */ = {
+			isa = PBXGroup;
+			children = (
+				C5B2E040336F4D1381617103 /* AppIcon.svg */,
+				C5B2E040336F4D1381617102 /* AppIcon.icns */,
+			);
+			path = Assets;
+			sourceTree = "<group>";
+		};
+		277C163FF48D22B4CD1581C8 /* SimpPaintTests */ = {
+			isa = PBXGroup;
+			children = (
+				F2B49A4E275818A3E4DA5189 /* EditorTests.swift */,
+			);
+			path = SimpPaintTests;
+			sourceTree = "<group>";
+		};
+		74BA57044AB10EFBC3723BA8 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				1F7AC2B6D4B764F46D1D5C34 /* SimpPaint.app */,
+				B63E45FB7312133A8ACE6C70 /* SimpPaintTests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		892CB86D073EF93D944C3876 /* SimpPaint */ = {
+			isa = PBXGroup;
+			children = (
+				C5B2E040336F4D1381617104 /* Assets */,
+				A5DCF07DECB02750D27AD6C0 /* CanvasView.swift */,
+				455C2CF1D2A4874C6A374A32 /* EditHistory.swift */,
+				8F5119C750AF6314F0E9DE05 /* Geometry.swift */,
+				FE465A4935014A11DB3424CB /* Raster.swift */,
+				385B853B5B7FBDB24EBA51AF /* Effects.swift */,
+				5CEE13B6782C0C29FE634981 /* NewImage.swift */,
+				90E47075AD3DBA96340BFE16 /* Resize.swift */,
+				2EF43F6E01844FBDA3863B60 /* Save.swift */,
+				267B4E4E9B06655F32FAB0E2 /* SimpPaintApp.swift */,
+			);
+			path = SimpPaint;
+			sourceTree = "<group>";
+		};
+		A11A9995A695B38357B98CED = {
+			isa = PBXGroup;
+			children = (
+				892CB86D073EF93D944C3876 /* SimpPaint */,
+				277C163FF48D22B4CD1581C8 /* SimpPaintTests */,
+				74BA57044AB10EFBC3723BA8 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		2FDBC3E5596EB8C9F30C036C /* SimpPaint */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = AAF015558E0418A19F91B33F /* Build configuration list for PBXNativeTarget "SimpPaint" */;
+			buildPhases = (
+				D9E51EBAC0C98BFB7CA09A1F /* Sources */,
+				C5B2E040336F4D1381617105 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = SimpPaint;
+			packageProductDependencies = (
+			);
+			productName = SimpPaint;
+			productReference = 1F7AC2B6D4B764F46D1D5C34 /* SimpPaint.app */;
+			productType = "com.apple.product-type.application";
+		};
+		71CCF8B8C2CD79C27054FDF9 /* SimpPaintTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 163B347E769D468F2B9A891B /* Build configuration list for PBXNativeTarget "SimpPaintTests" */;
+			buildPhases = (
+				4BAA065DDF45ABD1017FFEFE /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = SimpPaintTests;
+			packageProductDependencies = (
+			);
+			productName = SimpPaintTests;
+			productReference = B63E45FB7312133A8ACE6C70 /* SimpPaintTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		D90C55E07B648C3FFB431A98 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1600;
+				TargetAttributes = {
+				};
+			};
+			buildConfigurationList = 54C94BAD4DF04B4B0CA4471D /* Build configuration list for PBXProject "SimpPaint" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+			);
+			mainGroup = A11A9995A695B38357B98CED;
+			minimizedProjectReferenceProxies = 1;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 74BA57044AB10EFBC3723BA8 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				2FDBC3E5596EB8C9F30C036C /* SimpPaint */,
+				71CCF8B8C2CD79C27054FDF9 /* SimpPaintTests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		C5B2E040336F4D1381617105 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				C5B2E040336F4D1381617101 /* AppIcon.icns in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		4BAA065DDF45ABD1017FFEFE /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				F639971CEAFD7564F74C8F7C /* EditHistory.swift in Sources */,
+				F55DF38FA79A48EF7BDCD1A5 /* EditorTests.swift in Sources */,
+				EBA4C9D4D09773935076DDA6 /* Geometry.swift in Sources */,
+				F900AD81600A2F189B8857B8 /* Raster.swift in Sources */,
+				B86B9F3749F5250F283B00DB /* Effects.swift in Sources */,
+				B992BFCA6B574AD3271B3811 /* NewImage.swift in Sources */,
+				1C052E83EC483B2B7FA7877D /* Resize.swift in Sources */,
+				75592FA919F8457AABBBA860 /* Save.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		D9E51EBAC0C98BFB7CA09A1F /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				FBABC6FD37BAF0818E8736F3 /* CanvasView.swift in Sources */,
+				C6413CE82C0D4508C07C38A4 /* EditHistory.swift in Sources */,
+				4294D9531408DCBB64446FCC /* Geometry.swift in Sources */,
+				6994981C266AF90B2FE09F53 /* Raster.swift in Sources */,
+				E3218ECEB463B728C8BCB6F9 /* Effects.swift in Sources */,
+				40997F74BEC0F7CC7C08622F /* NewImage.swift in Sources */,
+				8C35B0F8AA5A98203BA3E193 /* Resize.swift in Sources */,
+				B56813EB3A9A44B496022E18 /* Save.swift in Sources */,
+				D0A54B6FE0D643B64C93A80B /* SimpPaintApp.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		15003946F9F14411F497BF38 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				COMBINE_HIDPI_IMAGES = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@loader_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.jdpurcell.SimpPaintTests;
+				SDKROOT = macosx;
+			};
+			name = Debug;
+		};
+		646D0AE8601B5335EA2AE88E /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				COMBINE_HIDPI_IMAGES = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@loader_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.jdpurcell.SimpPaintTests;
+				SDKROOT = macosx;
+			};
+			name = Release;
+		};
+		67A113270B09CD3B16C078B4 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				COMBINE_HIDPI_IMAGES = YES;
+				ENABLE_APP_SANDBOX = YES;
+				ENABLE_USER_SELECTED_FILES = readwrite;
+				INFOPLIST_FILE = SimpPaint/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				MARKETING_VERSION = 1.0.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.jdpurcell.SimpPaint;
+				SDKROOT = macosx;
+			};
+			name = Debug;
+		};
+		6D2CBA83BA87AED11FF1D8D9 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_IDENTITY = "-";
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 15.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		71405F644E0323690FE0ECF2 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_IDENTITY = "-";
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 15.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		D318966ACFAFCBBFEA97CB75 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				COMBINE_HIDPI_IMAGES = YES;
+				ENABLE_APP_SANDBOX = YES;
+				ENABLE_USER_SELECTED_FILES = readwrite;
+				INFOPLIST_FILE = SimpPaint/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				MARKETING_VERSION = 1.0.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.jdpurcell.SimpPaint;
+				SDKROOT = macosx;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		163B347E769D468F2B9A891B /* Build configuration list for PBXNativeTarget "SimpPaintTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				15003946F9F14411F497BF38 /* Debug */,
+				646D0AE8601B5335EA2AE88E /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		54C94BAD4DF04B4B0CA4471D /* Build configuration list for PBXProject "SimpPaint" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				71405F644E0323690FE0ECF2 /* Debug */,
+				6D2CBA83BA87AED11FF1D8D9 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		AAF015558E0418A19F91B33F /* Build configuration list for PBXNativeTarget "SimpPaint" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				67A113270B09CD3B16C078B4 /* Debug */,
+				D318966ACFAFCBBFEA97CB75 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = D90C55E07B648C3FFB431A98 /* Project object */;
+}
