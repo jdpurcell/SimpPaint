@@ -278,8 +278,14 @@ extension Viewport {
     }
 }
 
-struct Selection: Equatable {
-    var path = CGPath(rect: .zero, transform: nil)
+// CGPath isn't Sendable, so only share an immutable snapshot, even for CGMutablePath inputs.
+struct Selection: Equatable, @unchecked Sendable {
+    let path: CGPath
+
+    init(path: CGPath = CGPath(rect: .zero, transform: nil)) {
+        self.path = path.copy()!
+    }
+
     var bounds: CGRect { path.boundingBoxOfPath }
     var isEmpty: Bool { bounds.isEmpty }
 
@@ -327,7 +333,7 @@ struct Selection: Equatable {
             if part.type == .moveToPoint { aligned.move(to: point) }
             else { aligned.addLine(to: point) }
         }
-        return Selection(path: aligned.copy()!)
+        return Selection(path: aligned)
     }
 
     enum Operation { case replace, add, subtract }

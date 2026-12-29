@@ -110,6 +110,14 @@ final class EditorTests: XCTestCase {
         }
     }
 
+    func testSelectionSnapshotsMutablePath() {
+        let path = CGMutablePath()
+        path.addRect(image)
+        let selection = Selection(path: path)
+        path.addRect(CGRect(x: 20, y: 20, width: 2, height: 2))
+        XCTAssertEqual(selection.bounds, image)
+    }
+
     func testInclusivePixelSelection() {
         var view = Viewport()
         view.size = CGSize(width: 80, height: 80)

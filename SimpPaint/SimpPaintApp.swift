@@ -727,8 +727,6 @@ struct EditorView: View {
     @AppStorage("fillTolerance") private var fillTolerance = 0
     @AppStorage("lineSize") private var lineSize = 5
     private let barHeight: CGFloat = 32
-    @State private var converting = false
-    @State private var choosingBitDepth = false
 
     private func toolBackground(_ tool: Tool) -> Color {
         guard editor.loaded else { return .clear }
@@ -816,65 +814,8 @@ struct EditorView: View {
                 }
             }
             Divider()
-            HStack(spacing: 18) {
-                if editor.loaded {
-                    Label(editor.dimensions, systemImage: "rectangle")
-                    if editor.tool.showsSelectionBounds, let bounds = editor.selectionBounds {
-                        let origin = "\(Int(bounds.minX)), \(Int(bounds.minY))"
-                        let size = "\(Int(bounds.width)) × \(Int(bounds.height))"
-                        Label {
-                            ViewThatFits(in: .horizontal) {
-                                Text("\(origin)  ·  \(size)")
-                                Text("\(origin)\n\(size)").font(.caption.monospacedDigit())
-                            }
-                        } icon: {
-                            Image(systemName: "rectangle.dashed")
-                        }
-                        .help("Selection origin and size in pixels")
-                    }
-                    if let mouse = editor.mouse, let bounds = editor.history?.current.raster.bounds {
-                        let coordinates = "\(Int(mouse.x)), \(Int(mouse.y))"
-                        Label {
-                            Text(coordinates).foregroundStyle(bounds.contains(mouse) ? .primary : .secondary)
-                        } icon: {
-                            Image(systemName: "cursorarrow")
-                        }
-                    }
-                    Spacer()
-                    Button(editor.profile) { converting = true }
-                        .help("Convert Color Space")
-                        .confirmationDialog("Convert Color Space", isPresented: $converting, titleVisibility: .visible) {
-                            ForEach(Preset.allCases, id: \.self) { preset in
-                                Button(preset.rawValue) { editor.canvas?.convert(to: preset) }
-                                    .disabled(editor.history?.current.raster.matches(preset) == true)
-                            }
-                            Button("Cancel", role: .cancel) {}
-                        }
-                    if let depth = editor.history?.current.raster.bitDepth {
-                        Button(depth.rawValue) { choosingBitDepth = true }
-                            .fixedSize()
-                            .help("Convert Bit Depth")
-                            .confirmationDialog("Bit Depth", isPresented: $choosingBitDepth, titleVisibility: .visible) {
-                                ForEach(BitDepth.allCases, id: \.self) { option in
-                                    Button(option.label) { editor.canvas?.convert(to: option) }
-                                        .disabled(option == depth)
-                                }
-                                Button("Cancel", role: .cancel) {}
-                            }
-                    }
-                    ZStack(alignment: .trailing) {
-                        Text(Viewport.maximumScale * 2, format: .percent.precision(.fractionLength(2))).hidden()
-                        Text(editor.zoom, format: .percent.precision(.fractionLength(2)))
-                    }
-                    .fixedSize()
-                } else {
-                    Spacer()
-                }
-            }
-            .font(.system(size: 12).monospacedDigit())
-            .controlSize(.small)
-            .padding(.horizontal, 12)
-            .frame(height: barHeight)
+            StatusBar(editor: editor)
+                .frame(height: barHeight)
         }
         .frame(minWidth: 480, minHeight: 320)
         .navigationTitle(editor.title)
@@ -899,6 +840,73 @@ struct EditorView: View {
         .alert("SimpPaint", isPresented: Binding(get: { editor.error != nil }, set: { if !$0 { editor.error = nil } })) {
             Button("OK") {}
         } message: { Text(editor.error ?? "") }
+    }
+}
+
+private struct StatusBar: View {
+    let editor: Editor
+    @State private var converting = false
+    @State private var choosingBitDepth = false
+
+    var body: some View {
+        HStack(spacing: 18) {
+            if editor.loaded {
+                Label(editor.dimensions, systemImage: "rectangle")
+                if editor.tool.showsSelectionBounds, let bounds = editor.selectionBounds {
+                    let origin = "\(Int(bounds.minX)), \(Int(bounds.minY))"
+                    let size = "\(Int(bounds.width)) × \(Int(bounds.height))"
+                    Label {
+                        ViewThatFits(in: .horizontal) {
+                            Text("\(origin)  ·  \(size)")
+                            Text("\(origin)\n\(size)").font(.caption.monospacedDigit())
+                        }
+                    } icon: {
+                        Image(systemName: "rectangle.dashed")
+                    }
+                    .help("Selection origin and size in pixels")
+                }
+                if let mouse = editor.mouse, let bounds = editor.history?.current.raster.bounds {
+                    let coordinates = "\(Int(mouse.x)), \(Int(mouse.y))"
+                    Label {
+                        Text(coordinates).foregroundStyle(bounds.contains(mouse) ? .primary : .secondary)
+                    } icon: {
+                        Image(systemName: "cursorarrow")
+                    }
+                }
+                Spacer()
+                Button(editor.profile) { converting = true }
+                    .help("Convert Color Space")
+                    .confirmationDialog("Convert Color Space", isPresented: $converting, titleVisibility: .visible) {
+                        ForEach(Preset.allCases, id: \.self) { preset in
+                            Button(preset.rawValue) { editor.canvas?.convert(to: preset) }
+                                .disabled(editor.history?.current.raster.matches(preset) == true)
+                        }
+                        Button("Cancel", role: .cancel) {}
+                    }
+                if let depth = editor.history?.current.raster.bitDepth {
+                    Button(depth.rawValue) { choosingBitDepth = true }
+                        .fixedSize()
+                        .help("Convert Bit Depth")
+                        .confirmationDialog("Bit Depth", isPresented: $choosingBitDepth, titleVisibility: .visible) {
+                            ForEach(BitDepth.allCases, id: \.self) { option in
+                                Button(option.label) { editor.canvas?.convert(to: option) }
+                                    .disabled(option == depth)
+                            }
+                            Button("Cancel", role: .cancel) {}
+                        }
+                }
+                ZStack(alignment: .trailing) {
+                    Text(Viewport.maximumScale * 2, format: .percent.precision(.fractionLength(2))).hidden()
+                    Text(editor.zoom, format: .percent.precision(.fractionLength(2)))
+                }
+                .fixedSize()
+            } else {
+                Spacer()
+            }
+        }
+        .font(.system(size: 12).monospacedDigit())
+        .controlSize(.small)
+        .padding(.horizontal, 12)
     }
 }
 
@@ -969,10 +977,24 @@ final class EditorWindowDelegate: NSObject, NSWindowDelegate {
 
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
-    var openWindow: OpenWindowAction?
+    private var pendingURLs: [URL] = []
+    var openWindow: OpenWindowAction? {
+        didSet {
+            guard oldValue == nil, openWindow != nil, !pendingURLs.isEmpty else { return }
+            // Wait until SwiftUI has finished evaluating App.body before opening windows.
+            Task { @MainActor in
+                let urls = pendingURLs
+                pendingURLs.removeAll()
+                application(NSApp, open: urls)
+            }
+        }
+    }
 
     func application(_ application: NSApplication, open urls: [URL]) {
-        guard let openWindow else { return }
+        guard let openWindow, pendingURLs.isEmpty else {
+            pendingURLs.append(contentsOf: urls)
+            return
+        }
         let window = application.mainWindow
         let editor = window?.attachedSheet == nil ? (window?.delegate as? EditorWindowDelegate)?.editor : nil
         for url in urls where url.isFileURL {
