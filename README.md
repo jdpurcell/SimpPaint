@@ -16,7 +16,7 @@ SimpPaint is a small, native image editor for macOS. It’s designed for quick e
 
 ## Limitations
 
-- Drawing has hard edges (no antialiasing). The brush is solid, round, and fully opaque. You can draw straight lines, but there are no rectangle or ellipse tools yet.
+- Drawing has hard edges (no antialiasing). The brush is solid, round, and fully opaque.
 - Editing is limited to 8 bits per channel. Higher bit depths and HDR aren’t preserved.
 - Only the first frame of an animation or the first image in a multi-image file is opened. Saving also discards most metadata, including camera and location information. Use **Save As** to keep the original.
 
@@ -39,8 +39,10 @@ Open the downloaded DMG, drag **SimpPaint** to **Applications**, and launch it. 
 | Brush | B | Drag to paint with the primary color. Right-drag for the secondary color. |
 | Eraser | E | Erase to transparency on a 32bpp canvas or to the secondary color on a 24bpp canvas. |
 | Color Picker | I | Click to sample the primary color or right-click for the secondary color. Increase Size to average a circular area. |
-| Flood Fill | F | Click to fill a connected area with the primary color or right-click for the secondary color. Increase Tolerance to include more shades. |
+| Flood Fill | F | Click to fill a connected area with the primary color or right-click for the secondary color. Increase Tolerance to include more shades. On a 32bpp canvas, hold ⌥ and click either button to erase to transparency. |
 | Line | L | Drag to draw a line. Right-drag for the secondary color. Hold ⇧ to snap to 45° increments. |
+| Rectangle | R | Drag to draw an outline, a solid rectangle, or an outline filled with the secondary color. Right-drag to swap colors. Hold ⇧ for a square. |
+| Oval | O | Draw an ellipse using the same style and size settings as Rectangle. Right-drag to swap colors. Hold ⇧ for a circle. |
 
 Click the overlapping circles below the tools to choose the primary (upper left) and secondary (lower right) colors.
 

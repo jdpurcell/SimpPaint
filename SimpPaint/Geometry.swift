@@ -18,13 +18,60 @@ struct MouseDrag {
     }
 }
 
+extension CGRect {
+    init(fromPixel start: CGPoint, through end: CGPoint, square: Bool = false) {
+        var dx = end.x - start.x, dy = end.y - start.y
+        if square {
+            let length = max(abs(dx), abs(dy))
+            dx = dx < 0 ? -length : length
+            dy = dy < 0 ? -length : length
+        }
+        self.init(x: start.x + min(0, dx), y: start.y + min(0, dy),
+                  width: abs(dx) + 1, height: abs(dy) + 1)
+    }
+}
+
+enum PixelOval {
+    static func span(in rect: CGRect, row: Int, inset: CGFloat = 0) -> CGRect {
+        let a = rect.width / 2, b = rect.height / 2
+        let y = abs(CGFloat(row) + 0.5 - rect.midY)
+        guard inset < min(a, b), y < b - inset else { return .null }
+
+        func halfWidth(at height: CGFloat) -> CGFloat {
+            a * sqrt(1 - (height / b) * (height / b))
+        }
+
+        var x = halfWidth(at: y)
+        if inset > 0 {
+            // Find the point on the outer ellipse whose inward normal reaches this
+            // row at the requested depth. Shrinking both radii would thin the sides.
+            var low = y, high = y + inset
+            for _ in 0..<32 {
+                let height = (low + high) / 2
+                let width = halfWidth(at: height)
+                let nx = width / (a * a), ny = height / (b * b)
+                let scale = inset / sqrt(nx * nx + ny * ny)
+                x = width - nx * scale
+                if height - ny * scale <= y { low = height }
+                else { high = height }
+            }
+        }
+
+        // Test pixel centers and mirror the left edge for exact symmetry.
+        let margin = ceil(a - x - 0.5)
+        guard margin < a else { return .null }
+        return CGRect(x: rect.minX + margin, y: CGFloat(row), width: rect.width - 2 * margin, height: 1)
+    }
+}
+
 enum PixelLine {
-    static func rows(from start: CGPoint, to end: CGPoint, size: Int, constrained: Bool, within clip: CGRect) -> [CGRect] {
+    static func rasterize(from start: CGPoint, to end: CGPoint, size: Int, constrained: Bool,
+                          within clip: CGRect) -> (rows: [CGRect], length: Int) {
         let center = RoundTip.center(at: start, size: size)
         let target = RoundTip.center(at: end, size: size)
         var dx = target.x - center.x
         var dy = target.y - center.y
-        guard dx != 0 || dy != 0, !clip.isEmpty else { return [] }
+        guard dx != 0 || dy != 0 else { return ([], 0) }
         if constrained {
             let threshold = tan(CGFloat.pi / 8)
             if abs(dy) < abs(dx) * threshold {
@@ -43,6 +90,7 @@ enum PixelLine {
         let half = CGFloat(size) / 2
         // Only odd sizes land on pixel centers and need half a pixel beyond each endpoint.
         let extensionLength: CGFloat = size.isMultiple(of: 2) ? 0 : 0.5
+        let renderedLength = Int((length + 2 * extensionLength).rounded())
         let a = CGPoint(x: center.x - ux * extensionLength, y: center.y - uy * extensionLength)
         let b = CGPoint(x: center.x + dx + ux * extensionLength, y: center.y + dy + uy * extensionLength)
         let corners = [CGPoint(x: a.x - uy * half, y: a.y + ux * half),
@@ -53,7 +101,7 @@ enum PixelLine {
         // Intersect the rectangle with each row of pixel centers. Include the left edge only on ties.
         let top = max(clip.minY, floor(min(a.y, b.y) - abs(ux) * half))
         let bottom = min(clip.maxY, ceil(max(a.y, b.y) + abs(ux) * half))
-        guard top < bottom else { return [] }
+        guard !clip.isEmpty, top < bottom else { return ([], renderedLength) }
         var rows: [CGRect] = []
         for row in Int(top)..<Int(bottom) {
             let y = CGFloat(row) + 0.5
@@ -71,7 +119,7 @@ enum PixelLine {
             let width = min(clip.maxX, ceil(right - 0.5)) - x
             if width > 0 { rows.append(CGRect(x: x, y: CGFloat(row), width: width, height: 1)) }
         }
-        return rows
+        return (rows, renderedLength)
     }
 }
 
@@ -339,8 +387,7 @@ struct Selection: Equatable, @unchecked Sendable {
     enum Operation { case replace, add, subtract }
 
     func selecting(from start: CGPoint, to end: CGPoint, within image: CGRect, operation: Operation) -> Selection {
-        let drag = CGRect(x: min(start.x, end.x), y: min(start.y, end.y),
-                          width: abs(end.x - start.x) + 1, height: abs(end.y - start.y) + 1)
+        let drag = CGRect(fromPixel: start, through: end)
         let rect = operation == .subtract ? drag : drag.intersection(image)
         guard !rect.isEmpty else { return operation == .replace ? Selection() : self }
         let region = CGPath(rect: rect, transform: nil)

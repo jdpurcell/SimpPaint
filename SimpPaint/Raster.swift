@@ -544,7 +544,8 @@ enum RoundTip {
 }
 
 extension CanvasState {
-    func floodFill(at point: CGPoint, tolerance: Int, color: CGColor) throws -> (state: CanvasState, bounds: CGRect)? {
+    func floodFill(at point: CGPoint, tolerance: Int, color: CGColor,
+                   erase: Bool = false) throws -> (state: CanvasState, bounds: CGRect)? {
         guard raster.bounds.contains(point), selection.isEmpty || selection.contains(point) else { return nil }
         let width = raster.image.width, height = raster.image.height
         guard let bitmap = CGContext(data: nil, width: width, height: height, bitsPerComponent: 8,
@@ -562,11 +563,16 @@ extension CanvasState {
         let start = Int(point.y) * width + Int(point.x)
         let seed = pixels[start]
 
-        // Let Core Graphics encode the paint in the canvas profile, just like Brush.
-        bitmap.setFillColor(color)
-        bitmap.fill(CGRect(origin: point, size: CGSize(width: 1, height: 1)))
-        let paint = pixels[start]
-        pixels[start] = seed
+        let paint: UInt32
+        if erase && raster.hasAlpha {
+            paint = 0
+        } else {
+            // Let Core Graphics encode the paint in the canvas profile, just like Brush.
+            bitmap.setFillColor(color)
+            bitmap.fill(CGRect(origin: point, size: CGSize(width: 1, height: 1)))
+            paint = pixels[start]
+            pixels[start] = seed
+        }
         if tolerance == 0 && seed == paint { return nil }
 
         // The selection mask doubles as the visited map, even when the new color matches the seed.
@@ -680,16 +686,30 @@ extension CanvasState {
     }
 }
 
+enum ShapeStyleOption: String, CaseIterable {
+    case outline = "Outline", solid = "Solid", filled = "Filled"
+}
+
+enum ShapeMeasurement: Equatable {
+    case line(Int)
+    case dimensions(CGSize)
+}
+
 // Keep one mutable bitmap during the drag. Only the completed stroke enters history.
 final class DrawingStroke {
+    private(set) var measurement: ShapeMeasurement?
+
     enum Mode: String {
-        case brush = "Brush", erase = "Erase", line = "Line"
+        case brush = "Brush", erase = "Erase", line = "Line", rectangle = "Rectangle", oval = "Oval"
+
+        var isClosedShape: Bool { self == .rectangle || self == .oval }
     }
 
     let size: Int
+    private let mode: Mode
     private let context: CGContext
     private let original: CanvasState
-    private var lineRows: [CGRect] = []
+    private var previewRects: [CGRect] = []
     private let insets: [Int]
     let selection: Selection
     private var previous: CGPoint?
@@ -698,6 +718,7 @@ final class DrawingStroke {
 
     init(_ state: CanvasState, size: Int, mode: Mode, color: CGColor) throws {
         self.size = size
+        self.mode = mode
         insets = RoundTip.insets(size: size)
         original = state
         let image = state.raster.image
@@ -762,21 +783,105 @@ final class DrawingStroke {
     }
 
     func updateLine(from start: CGPoint, to end: CGPoint, constrained: Bool) {
-        let rows = PixelLine.rows(from: start, to: end, size: size, constrained: constrained,
-                                  within: context.boundingBoxOfClipPath)
-        guard rows != lineRows else { return }
+        let (rows, length) = PixelLine.rasterize(from: start, to: end, size: size, constrained: constrained,
+                                                 within: context.boundingBoxOfClipPath)
+        measurement = length == 0 ? nil : .line(length)
+        guard beginPreview(rows) else { return }
+        for row in rows { fill(row) }
+    }
+
+    func updateShape(from start: CGPoint, to end: CGPoint, constrained: Bool,
+                     style: ShapeStyleOption, interior: CGColor) {
+        guard start != end else {
+            measurement = nil
+            _ = beginPreview([])
+            return
+        }
+        let rect = CGRect(fromPixel: start, through: end, square: constrained)
+        measurement = .dimensions(rect.size)
+        if mode == .oval {
+            drawOval(in: rect, style: style, interior: interior)
+            return
+        }
+        let width = CGFloat(size)
+        guard style != .solid, min(rect.width, rect.height) > 2 * width else {
+            if beginPreview([rect]) { fillArea(rect) }
+            return
+        }
+
+        let inside = rect.insetBy(dx: width, dy: width)
+        let edges = [
+            CGRect(x: rect.minX, y: rect.minY, width: rect.width, height: width),
+            CGRect(x: rect.minX, y: inside.maxY, width: rect.width, height: width),
+            CGRect(x: rect.minX, y: inside.minY, width: width, height: inside.height),
+            CGRect(x: inside.maxX, y: inside.minY, width: width, height: inside.height)
+        ]
+        guard beginPreview(style == .filled ? [rect] : edges) else { return }
+        for edge in edges { fillArea(edge) }
+        if style == .filled {
+            context.saveGState()
+            context.setFillColor(interior)
+            fillArea(inside)
+            context.restoreGState()
+        }
+    }
+
+    private func drawOval(in rect: CGRect, style: ShapeStyleOption, interior: CGColor) {
+        guard beginPreview([rect]) else { return }
+        let clip = rect.intersection(context.boundingBoxOfClipPath)
+        guard !clip.isEmpty else { return }
+
+        var inside: [CGRect] = []
+        for row in Int(clip.minY)..<Int(clip.maxY) {
+            let outer = PixelOval.span(in: rect, row: row).intersection(clip)
+            guard !outer.isEmpty else { continue }
+            let inner = style == .solid ? .null : PixelOval.span(in: rect, row: row, inset: CGFloat(size)).intersection(outer)
+            if inner.isEmpty {
+                fill(outer)
+                continue
+            }
+            if inner.minX > outer.minX {
+                fill(CGRect(x: outer.minX, y: outer.minY, width: inner.minX - outer.minX, height: 1))
+            }
+            if inner.maxX < outer.maxX {
+                fill(CGRect(x: inner.maxX, y: outer.minY, width: outer.maxX - inner.maxX, height: 1))
+            }
+            if style == .filled { inside.append(inner) }
+        }
+        if !inside.isEmpty {
+            context.saveGState()
+            context.setFillColor(interior)
+            for row in inside { fill(row) }
+            context.restoreGState()
+        }
+    }
+
+    private func beginPreview(_ rects: [CGRect]) -> Bool {
+        guard rects != previewRects else { return false }
         if changed {
             // Restore just the previous preview before drawing from the fixed anchor again.
             context.saveGState()
-            context.clip(to: lineRows)
+            context.clip(to: previewRects)
             context.clear(original.raster.bounds)
             original.draw(in: context)
             context.restoreGState()
             changed = false
         }
-        lineRows = rows
+        previewRects = rects
         affectedBounds = .null
-        for row in rows { fill(row) }
+        return true
+    }
+
+    private func fillArea(_ rect: CGRect) {
+        var area = rect.intersection(context.boundingBoxOfClipPath)
+        guard !area.isEmpty else { return }
+        // Check one row at a time until a change is found, then fill the rest at once.
+        while !changed && area.height > 1 {
+            let (row, rest) = area.divided(atDistance: 1, from: .minYEdge)
+            fill(row)
+            area = rest
+        }
+        fill(area)
     }
 
     private func fill(_ row: CGRect) {

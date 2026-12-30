@@ -15,6 +15,7 @@ final class CanvasView: NSView {
         didSet { if tool != oldValue { updatePointer() } }
     }
 
+    var shapeStyle = ShapeStyleOption.outline
     var fillTolerance = 0
     var adjustTipSize: ((Int) -> Void)?
     var tipSize = 1 {
@@ -30,6 +31,13 @@ final class CanvasView: NSView {
 
     private enum Action {
         case select(Selection.Operation), resize(Edge), moveBounds, movePixels, stroke(DrawingStroke.Mode), pick
+
+        var isShape: Bool {
+            switch self {
+            case .stroke(.line), .stroke(.rectangle), .stroke(.oval): true
+            default: false
+            }
+        }
 
         var name: String {
             switch self {
@@ -53,7 +61,7 @@ final class CanvasView: NSView {
         var preview: CanvasState?
         var stroke: DrawingStroke?
         var moved: Bool {
-            if case .stroke(.line) = action { return stroke != nil }
+            if action.isShape { return stroke != nil }
             return mouse.moved
         }
     }
@@ -181,6 +189,7 @@ final class CanvasView: NSView {
 
     private func refresh() {
         drag = nil
+        editor.shapeMeasurement = nil
         guard let raster else { return }
         if viewport.image != raster.bounds { viewport.fit(raster.bounds) }
         editor.dimensions = "\(raster.image.width)\u{00A0}× \(raster.image.height)"
@@ -483,6 +492,8 @@ final class CanvasView: NSView {
         switch tool {
         case .brush: return .stroke(.brush)
         case .line: return .stroke(.line)
+        case .rectangle: return .stroke(.rectangle)
+        case .oval: return .stroke(.oval)
         case .eraser: return .stroke(.erase)
         case .picker: return .pick
         case .fill: return nil
@@ -497,10 +508,13 @@ final class CanvasView: NSView {
         return selection.contains(viewport.pixel(point)) ? .moveBounds : .select(.replace)
     }
 
-    private static let addCursor = selectionCursor(adding: true)
-    private static let subtractCursor = selectionCursor(adding: false)
+    private enum CursorMark { case add, subtract, erase }
 
-    private static func selectionCursor(adding: Bool) -> NSCursor {
+    private static let addCursor = markedCrosshair(.add)
+    private static let subtractCursor = markedCrosshair(.subtract)
+    private static let eraseCursor = markedCrosshair(.erase)
+
+    private static func markedCrosshair(_ mark: CursorMark) -> NSCursor {
         let crosshair = NSCursor.crosshair
         let base = crosshair.image
         let hotspot = crosshair.hotSpot
@@ -511,11 +525,18 @@ final class CanvasView: NSView {
             base.draw(in: NSRect(origin: .zero, size: base.size), from: .zero, operation: .sourceOver,
                       fraction: 1, respectFlipped: true, hints: nil)
             let sign = NSBezierPath()
-            sign.move(to: CGPoint(x: x - 3, y: y))
-            sign.line(to: CGPoint(x: x + 3, y: y))
-            if adding {
-                sign.move(to: CGPoint(x: x, y: y - 3))
-                sign.line(to: CGPoint(x: x, y: y + 3))
+            if mark == .erase {
+                sign.move(to: CGPoint(x: x - 2.5, y: y - 2.5))
+                sign.line(to: CGPoint(x: x + 2.5, y: y + 2.5))
+                sign.move(to: CGPoint(x: x - 2.5, y: y + 2.5))
+                sign.line(to: CGPoint(x: x + 2.5, y: y - 2.5))
+            } else {
+                sign.move(to: CGPoint(x: x - 3, y: y))
+                sign.line(to: CGPoint(x: x + 3, y: y))
+                if mark == .add {
+                    sign.move(to: CGPoint(x: x, y: y - 3))
+                    sign.line(to: CGPoint(x: x, y: y + 3))
+                }
             }
             sign.lineCapStyle = .round
             NSColor.white.setStroke()
@@ -549,6 +570,7 @@ final class CanvasView: NSView {
             return
         }
         switch drag?.action ?? action(at: point, flags: NSEvent.modifierFlags) {
+        case .stroke(.rectangle), .stroke(.oval): NSCursor.crosshair.set()
         case .stroke, .pick:
             let footprint = RoundTip.footprint(at: viewport.location(point), size: drag?.stroke?.size ?? tipSize)
             let scale = viewport.scale
@@ -572,7 +594,10 @@ final class CanvasView: NSView {
         case .select(.replace): NSCursor.crosshair.set()
         case .select(.add): Self.addCursor.set()
         case .select(.subtract): Self.subtractCursor.set()
-        case nil: (tool == .fill ? NSCursor.crosshair : .arrow).set()
+        case nil where tool == .fill:
+            let erase = raster?.hasAlpha == true && NSEvent.modifierFlags.contains(.option)
+            (erase ? Self.eraseCursor : NSCursor.crosshair).set()
+        case nil: NSCursor.arrow.set()
         }
     }
 
@@ -586,14 +611,14 @@ final class CanvasView: NSView {
     override func cursorUpdate(with event: NSEvent) { updatePointer() }
     override func flagsChanged(with event: NSEvent) {
         if !event.modifierFlags.contains(.command) { scrollMode.commandReleased() }
-        if case .stroke(.line) = drag?.action {
+        if drag?.action.isShape == true {
             return applyDrag(at: pointer, flags: event.modifierFlags)
         }
         updatePointer()
     }
 
     override func rightMouseDown(with event: NSEvent) {
-        guard tool == .brush || tool == .line || tool == .picker || tool == .fill else {
+        guard tool == .brush || tool == .line || tool == .rectangle || tool == .oval || tool == .picker || tool == .fill else {
             return super.rightMouseDown(with: event)
         }
         mouseDown(with: event)
@@ -610,7 +635,8 @@ final class CanvasView: NSView {
         if tool == .fill {
             let color = event.type == .rightMouseDown ? editor.secondaryColor : editor.primaryColor
             do {
-                if let result = try state?.floodFill(at: viewport.pixel(point), tolerance: fillTolerance, color: color.cgColor) {
+                if let result = try state?.floodFill(at: viewport.pixel(point), tolerance: fillTolerance,
+                                                     color: color.cgColor, erase: event.modifierFlags.contains(.option)) {
                     editor.history?.record(tool.rawValue, result.state, affectedBounds: result.bounds)
                     refresh()
                 }
@@ -621,7 +647,7 @@ final class CanvasView: NSView {
         drag = Drag(action: action, rightButton: event.type == .rightMouseDown,
                     mouse: MouseDrag(from: point), start: tool == .line ? viewport.location(point) : viewport.pixel(point))
         switch action {
-        case .stroke(.line): updatePointer()
+        case .stroke(.line), .stroke(.rectangle), .stroke(.oval): updatePointer()
         case .stroke, .pick: applyDrag(at: point)
         default: updatePointer()
         }
@@ -633,7 +659,7 @@ final class CanvasView: NSView {
         if drag == nil { return updatePointer() }
         guard drag?.rightButton == (event.type == .rightMouseDragged) else { return }
         let point = convert(event.locationInWindow, from: nil)
-        if case .stroke(.line) = drag?.action { return applyDrag(at: point, flags: event.modifierFlags) }
+        if drag?.action.isShape == true { return applyDrag(at: point, flags: event.modifierFlags) }
         if case .pick = drag?.action { return applyDrag(at: point) }
         guard drag?.mouse.advance(to: point) != nil || drag?.stroke != nil else { return }
         applyDrag(at: point)
@@ -656,6 +682,7 @@ final class CanvasView: NSView {
             case .stroke(let mode):
                 let location = viewport.location(point)
                 if drag.stroke == nil {
+                    if mode.isClosedShape && pixel == drag.start { return updatePointer() }
                     if mode == .line && RoundTip.center(at: location, size: tipSize) == RoundTip.center(at: drag.start, size: tipSize) {
                         return updatePointer()
                     }
@@ -663,11 +690,16 @@ final class CanvasView: NSView {
                     self.drag?.stroke = try DrawingStroke(preview, size: tipSize, mode: mode, color: color.cgColor)
                     updateOutline()
                 }
-                if mode == .line {
+                if mode.isClosedShape {
+                    let interior = drag.rightButton ? editor.primaryColor : editor.secondaryColor
+                    self.drag?.stroke?.updateShape(from: drag.start, to: pixel, constrained: flags.contains(.shift),
+                                                   style: shapeStyle, interior: interior.cgColor)
+                } else if mode == .line {
                     self.drag?.stroke?.updateLine(from: drag.start, to: location, constrained: flags.contains(.shift))
                 } else {
                     self.drag?.stroke?.extend(to: location)
                 }
+                editor.shapeMeasurement = self.drag?.stroke?.measurement
                 updateAutoScroll()
                 updatePointer()
                 needsDisplay = true
@@ -729,6 +761,7 @@ final class CanvasView: NSView {
             }
         }
         self.drag = nil
+        editor.shapeMeasurement = nil
         selectionChanged()
     }
 

@@ -197,6 +197,7 @@ struct EditorCommands: Commands {
 enum Tool: String, CaseIterable {
     case select = "Rectangle Select", move = "Move Selected Pixels"
     case brush = "Brush", eraser = "Eraser", picker = "Color Picker", fill = "Flood Fill", line = "Line"
+    case rectangle = "Rectangle", oval = "Oval"
 
     var symbol: String {
         switch self {
@@ -206,6 +207,8 @@ enum Tool: String, CaseIterable {
         case .eraser: "eraser"
         case .picker: "eyedropper"
         case .line: "line.diagonal"
+        case .rectangle: "rectangle"
+        case .oval: "oval"
         case .fill:
             if #available(macOS 26, *) { "paint.bucket.classic" } else { "drop.fill" }
         }
@@ -220,6 +223,8 @@ enum Tool: String, CaseIterable {
         case .picker: "i"
         case .fill: "f"
         case .line: "l"
+        case .rectangle: "r"
+        case .oval: "o"
         }
     }
 
@@ -228,7 +233,7 @@ enum Tool: String, CaseIterable {
     var optionRange: ClosedRange<Int> {
         switch self {
         case .fill: 0...100
-        case .line: 1...100
+        case .line, .rectangle, .oval: 1...100
         default: 1...200
         }
     }
@@ -264,6 +269,7 @@ final class Editor {
     var profile = ""
     var zoom: CGFloat = 1
     var mouse: CGPoint?
+    var shapeMeasurement: ShapeMeasurement?
     var selectionBounds: CGRect?
     var error: String?
     var loaded: Bool { !dimensions.isEmpty }
@@ -726,6 +732,8 @@ struct EditorView: View {
     @AppStorage("pickerSize") private var pickerSize = 1
     @AppStorage("fillTolerance") private var fillTolerance = 0
     @AppStorage("lineSize") private var lineSize = 5
+    @AppStorage("shapeSize") private var shapeSize = 5
+    @AppStorage("shapeStyle") private var shapeStyle = ShapeStyleOption.outline
     private let barHeight: CGFloat = 32
 
     private func toolBackground(_ tool: Tool) -> Color {
@@ -742,6 +750,7 @@ struct EditorView: View {
         case .picker: $pickerSize
         case .fill: $fillTolerance
         case .line: $lineSize
+        case .rectangle, .oval: shapeStyle == .solid ? nil : $shapeSize
         }
     }
 
@@ -777,6 +786,14 @@ struct EditorView: View {
                 Divider()
                 VStack(spacing: 0) {
                     HStack(spacing: 8) {
+                        if editor.tool == .rectangle || editor.tool == .oval {
+                            Picker("Style:", selection: $shapeStyle) {
+                                ForEach(ShapeStyleOption.allCases, id: \.self) { style in
+                                    Text(style.rawValue)
+                                }
+                            }
+                            .fixedSize()
+                        }
                         if let value = toolValue {
                             let filling = editor.tool == .fill
                             let range = editor.tool.optionRange
@@ -786,7 +803,7 @@ struct EditorView: View {
                                 Slider(value: Binding(get: { Double(value.wrappedValue) },
                                                       set: { value.wrappedValue = Int($0.rounded()) }),
                                        in: Double(range.lowerBound)...Double(range.upperBound))
-                                    .frame(width: 160)
+                                    .frame(maxWidth: 160)
                                     .accessibilityLabel(label)
                                 TextField(label, value: Binding(get: { value.wrappedValue },
                                           set: { value.wrappedValue = min(range.upperBound, max(range.lowerBound, $0)) }),
@@ -808,7 +825,8 @@ struct EditorView: View {
                     .padding(.horizontal, 12)
                     .frame(height: barHeight)
                     Divider()
-                    CanvasHost(editor: editor, tool: editor.tool, toolValue: toolValue, importID: importID) { url in
+                    CanvasHost(editor: editor, tool: editor.tool, toolValue: toolValue,
+                               shapeStyle: shapeStyle, importID: importID) { url in
                         editor.receiveDrop(url, using: openWindow)
                     }
                 }
@@ -852,7 +870,16 @@ private struct StatusBar: View {
         HStack(spacing: 18) {
             if editor.loaded {
                 Label(editor.dimensions, systemImage: "rectangle")
-                if editor.tool.showsSelectionBounds, let bounds = editor.selectionBounds {
+                if let measurement = editor.shapeMeasurement {
+                    switch measurement {
+                    case .line(let length):
+                        Label(String(length), systemImage: "ruler")
+                            .help("Line length in pixels")
+                    case .dimensions(let size):
+                        Label("\(Int(size.width))\u{00A0}× \(Int(size.height))", systemImage: "ruler")
+                            .help("Shape size in pixels")
+                    }
+                } else if editor.tool.showsSelectionBounds, let bounds = editor.selectionBounds {
                     let origin = "\(Int(bounds.minX)), \(Int(bounds.minY))"
                     let size = "\(Int(bounds.width)) × \(Int(bounds.height))"
                     Label {
@@ -914,6 +941,7 @@ struct CanvasHost: NSViewRepresentable {
     let editor: Editor
     let tool: Tool
     let toolValue: Binding<Int>?
+    let shapeStyle: ShapeStyleOption
     let importID: UUID?
     let onFileDrop: (URL) -> Void
 
@@ -924,6 +952,7 @@ struct CanvasHost: NSViewRepresentable {
     }
 
     func updateNSView(_ view: CanvasView, context: Context) {
+        view.shapeStyle = shapeStyle
         view.adjustTipSize = nil
         if let toolValue, tool == .fill {
             view.fillTolerance = toolValue.wrappedValue

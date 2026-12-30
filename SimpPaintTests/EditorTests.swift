@@ -360,6 +360,26 @@ final class EditorTests: XCTestCase {
         XCTAssertNil(try all.floodFill(at: .zero, tolerance: 100, color: .white))
     }
 
+    func testFloodFillEraseRespectsSelectionToleranceAndBitDepth() throws {
+        for depth in [BitDepth.rgba, .rgb] {
+            let raster = try Raster(size: CGSize(width: 3, height: 1), depth: depth, preset: .sRGB, background: .white)
+            let stroke = try DrawingStroke(CanvasState(raster: raster), size: 1, mode: .brush, color: .black)
+            stroke.extend(to: CGPoint(x: 1, y: 0))
+            var state = try XCTUnwrap(stroke.result())
+            state.selection = Selection(path: CGPath(rect: CGRect(x: 0, y: 0, width: 2, height: 1), transform: nil))
+            let exact = try XCTUnwrap(state.floodFill(at: .zero, tolerance: 0, color: .black, erase: true))
+            XCTAssertEqual(exact.bounds.width, 1)
+            XCTAssertEqual(try alpha(exact.state.raster, x: 1, y: 0), 255)
+            XCTAssertNil(try exact.state.floodFill(at: .zero, tolerance: 0, color: .black, erase: true))
+            let result = try XCTUnwrap(state.floodFill(at: .zero, tolerance: 100, color: .black, erase: true)).state
+            XCTAssertEqual(try numbers(result.raster), [0, 0, 255])
+            XCTAssertEqual(try alpha(result.raster, x: 0, y: 0), depth == .rgba ? 0 : 255)
+            XCTAssertEqual(try alpha(result.raster, x: 1, y: 0), depth == .rgba ? 0 : 255)
+            XCTAssertEqual(try alpha(result.raster, x: 2, y: 0), 255)
+            XCTAssertEqual(result.selection, state.selection)
+        }
+    }
+
     func testFloodFillTransparentRegionsDoNotWrapAcrossRows() throws {
         let raster = try Raster(size: CGSize(width: 3, height: 2), depth: .rgba, preset: .sRGB, background: .transparent)
         let stroke = try DrawingStroke(CanvasState(raster: raster), size: 1, mode: .brush, color: .black)
@@ -657,16 +677,16 @@ final class EditorTests: XCTestCase {
         let clip = CGRect(x: 0, y: 0, width: 12, height: 12)
         let a = CGPoint(x: 1.2, y: 4.7)
         let b = CGPoint(x: 10.2, y: 4.7)
-        let thin = PixelLine.rows(from: a, to: b, size: 1, constrained: false, within: clip)
+        let thin = PixelLine.rasterize(from: a, to: b, size: 1, constrained: false, within: clip).rows
         XCTAssertEqual(thin, [CGRect(x: 1, y: 4, width: 10, height: 1)])
-        let thick = PixelLine.rows(from: b, to: a, size: 5, constrained: false, within: clip)
+        let thick = PixelLine.rasterize(from: b, to: a, size: 5, constrained: false, within: clip).rows
         XCTAssertEqual(thick, (2...6).map { CGRect(x: 1, y: $0, width: 10, height: 1) })
-        let even = PixelLine.rows(from: a, to: b, size: 4, constrained: false, within: clip)
+        let even = PixelLine.rasterize(from: a, to: b, size: 4, constrained: false, within: clip).rows
         XCTAssertEqual(even, (3...6).map { CGRect(x: 1, y: $0, width: 9, height: 1) })
-        let vertical = PixelLine.rows(from: a, to: CGPoint(x: 1, y: 2), size: 2, constrained: false, within: clip)
+        let vertical = PixelLine.rasterize(from: a, to: CGPoint(x: 1, y: 2), size: 2, constrained: false, within: clip).rows
         XCTAssertEqual(vertical, (2...4).map { CGRect(x: 0, y: $0, width: 2, height: 1) })
-        let clipped = PixelLine.rows(from: CGPoint(x: -5, y: 1), to: CGPoint(x: 20, y: 1),
-                                     size: 100, constrained: false, within: clip)
+        let clipped = PixelLine.rasterize(from: CGPoint(x: -5, y: 1), to: CGPoint(x: 20, y: 1),
+                                          size: 100, constrained: false, within: clip).rows
         XCTAssertEqual(clipped, (0..<12).map { CGRect(x: 0, y: $0, width: 12, height: 1) })
     }
 
@@ -674,13 +694,132 @@ final class EditorTests: XCTestCase {
         let clip = CGRect(x: 0, y: 0, width: 40, height: 40)
         let start = CGPoint(x: 19.8, y: 20)
         func rows(_ x: CGFloat, _ y: CGFloat) -> [CGRect] {
-            PixelLine.rows(from: start, to: CGPoint(x: x, y: y), size: 22, constrained: false, within: clip)
+            PixelLine.rasterize(from: start, to: CGPoint(x: x, y: y), size: 22, constrained: false, within: clip).rows
         }
         XCTAssertTrue(rows(20.49, 20).isEmpty)
         XCTAssertEqual(rows(20.5, 20), (9..<31).map { CGRect(x: 20, y: $0, width: 1, height: 1) })
         XCTAssertEqual(rows(19.49, 20), (9..<31).map { CGRect(x: 19, y: $0, width: 1, height: 1) })
         XCTAssertEqual(rows(20, 20.5), [CGRect(x: 9, y: 20, width: 22, height: 1)])
         XCTAssertEqual(rows(20, 19.49), [CGRect(x: 9, y: 19, width: 22, height: 1)])
+    }
+
+    func testShapeMeasurementsBeforeClipping() throws {
+        let state = CanvasState(raster: try numberedRaster())
+        let line = try DrawingStroke(state, size: 1, mode: .line, color: .white)
+        let end = CGPoint(x: 9, y: 2)
+        line.updateLine(from: .zero, to: end, constrained: false)
+        XCTAssertEqual(line.measurement, .line(10))
+        line.updateLine(from: .zero, to: CGPoint(x: 9, y: 7), constrained: true)
+        XCTAssertEqual(line.measurement, .line(12))
+        line.updateLine(from: .zero, to: .zero, constrained: false)
+        XCTAssertNil(line.measurement)
+
+        let even = try DrawingStroke(state, size: 2, mode: .line, color: .white)
+        even.updateLine(from: .zero, to: end, constrained: true)
+        XCTAssertEqual(even.measurement, .line(9))
+
+        let rectangle = try DrawingStroke(state, size: 5, mode: .rectangle, color: .white)
+        rectangle.updateShape(from: end, to: .zero, constrained: false, style: .outline, interior: .black)
+        XCTAssertEqual(rectangle.measurement, .dimensions(CGSize(width: 10, height: 3)))
+        rectangle.updateShape(from: end, to: .zero, constrained: true, style: .outline, interior: .black)
+        XCTAssertEqual(rectangle.measurement, .dimensions(CGSize(width: 10, height: 10)))
+        rectangle.updateShape(from: end, to: end, constrained: true, style: .outline, interior: .black)
+        XCTAssertNil(rectangle.measurement)
+    }
+
+    func testShapeStyleOptionsAndSquarePreview() throws {
+        let raster = try Raster(size: CGSize(width: 4, height: 4), depth: .rgb, preset: .sRGB, background: .black)
+        let stroke = try DrawingStroke(CanvasState(raster: raster), size: 1, mode: .rectangle, color: .white)
+        let start = CGPoint(x: 3, y: 3)
+        let end = CGPoint(x: 1, y: 2)
+        stroke.updateShape(from: start, to: end, constrained: true, style: .outline, interior: .black)
+        XCTAssertEqual(try numbers(XCTUnwrap(stroke.result()).raster),
+                       [0,0,0,0, 0,255,255,255, 0,255,0,255, 0,255,255,255])
+        stroke.updateShape(from: start, to: end, constrained: false, style: .outline, interior: .black)
+        XCTAssertEqual(stroke.affectedBounds, CGRect(x: 1, y: 2, width: 3, height: 2))
+        XCTAssertEqual(try numbers(XCTUnwrap(stroke.result()).raster),
+                       [0,0,0,0, 0,0,0,0, 0,255,255,255, 0,255,255,255])
+        stroke.updateShape(from: start, to: start, constrained: false, style: .outline, interior: .black)
+        XCTAssertNil(try stroke.result())
+
+        let filled = try DrawingStroke(CanvasState(raster: raster), size: 1, mode: .rectangle, color: .black)
+        filled.updateShape(from: .zero, to: start, constrained: false, style: .filled, interior: .white)
+        XCTAssertEqual(try numbers(XCTUnwrap(filled.result()).raster),
+                       [0,0,0,0, 0,255,255,0, 0,255,255,0, 0,0,0,0])
+        stroke.updateShape(from: .zero, to: start, constrained: false, style: .solid, interior: .black)
+        XCTAssertEqual(try numbers(XCTUnwrap(stroke.result()).raster), Array(repeating: 255, count: 16))
+    }
+
+    func testRectangleClippingAndThinEdges() throws {
+        let raster = try Raster(size: CGSize(width: 4, height: 4), depth: .rgb, preset: .sRGB, background: .black)
+        var state = CanvasState(raster: raster)
+        state.selection = Selection().selecting(from: .zero, to: CGPoint(x: 2, y: 3),
+                                                within: raster.bounds, operation: .replace)
+        let stroke = try DrawingStroke(state, size: 2, mode: .rectangle, color: .white)
+        stroke.updateShape(from: CGPoint(x: -2, y: -2), to: CGPoint(x: 3, y: 3),
+                               constrained: false, style: .outline, interior: .black)
+        XCTAssertEqual(try numbers(XCTUnwrap(stroke.result()).raster),
+                       [0,0,255,0, 0,0,255,0, 255,255,255,0, 255,255,255,0])
+        stroke.updateShape(from: .zero, to: CGPoint(x: 0, y: 3), constrained: false, style: .filled, interior: .black)
+        XCTAssertEqual(try numbers(XCTUnwrap(stroke.result()).raster),
+                       [255,0,0,0, 255,0,0,0, 255,0,0,0, 255,0,0,0])
+    }
+
+    func testOvalInsetFollowsTheNormal() {
+        let wide = CGRect(x: 0, y: 0, width: 80, height: 20)
+        let tall = CGRect(x: 0, y: 0, width: 20, height: 80)
+        // A concentric 72 × 12 ellipse would start at x = 11 here.
+        XCTAssertEqual(PixelOval.span(in: wide, row: 6, inset: 4), CGRect(x: 14, y: 6, width: 52, height: 1))
+        for inset: CGFloat in [0, 1, 4, 9] {
+            for y in 0..<20 {
+                let span = PixelOval.span(in: wide, row: y, inset: inset)
+                for x in 0..<80 {
+                    let transpose = PixelOval.span(in: tall, row: x, inset: inset)
+                    XCTAssertEqual(span.contains(CGPoint(x: x, y: y)), transpose.contains(CGPoint(x: y, y: x)))
+                }
+            }
+        }
+    }
+
+    func testOvalStylesAndCirclePreview() throws {
+        let raster = try Raster(size: CGSize(width: 5, height: 5), depth: .rgb, preset: .sRGB, background: .black)
+        let state = CanvasState(raster: raster)
+        let end = CGPoint(x: 4, y: 2)
+        let outline = try DrawingStroke(state, size: 1, mode: .oval, color: .white)
+        outline.updateShape(from: .zero, to: end, constrained: true, style: .outline, interior: .black)
+        XCTAssertEqual(outline.measurement, .dimensions(CGSize(width: 5, height: 5)))
+        let pixels = try numbers(XCTUnwrap(outline.result()).raster)
+        XCTAssertEqual(pixels.indices.filter { pixels[$0] != 0 }, [1,2,3,5,9,10,14,15,19,21,22,23])
+        outline.updateShape(from: .zero, to: end, constrained: false, style: .outline, interior: .black)
+        XCTAssertEqual(outline.affectedBounds, CGRect(x: 0, y: 0, width: 5, height: 3))
+        XCTAssertTrue(try numbers(XCTUnwrap(outline.result()).raster).suffix(10).allSatisfy { $0 == 0 })
+        outline.updateShape(from: .zero, to: .zero, constrained: false, style: .outline, interior: .black)
+        XCTAssertNil(try outline.result())
+
+        let filled = try DrawingStroke(state, size: 1, mode: .oval, color: .black)
+        filled.updateShape(from: CGPoint(x: 4, y: 4), to: .zero, constrained: false, style: .filled, interior: .white)
+        let center = try numbers(XCTUnwrap(filled.result()).raster)
+        XCTAssertEqual(center.indices.filter { center[$0] != 0 }, [6,7,8,11,12,13,16,17,18])
+        let solid = try DrawingStroke(state, size: 1, mode: .oval, color: .white)
+        solid.updateShape(from: .zero, to: end, constrained: true, style: .solid, interior: .black)
+        XCTAssertEqual(try numbers(XCTUnwrap(solid.result()).raster), zip(pixels, center).map(+))
+    }
+
+    func testOvalClippingAndThinBounds() throws {
+        let raster = try Raster(size: CGSize(width: 5, height: 5), depth: .rgb, preset: .sRGB, background: .black)
+        var state = CanvasState(raster: raster)
+        state.selection = Selection().selecting(from: .zero, to: CGPoint(x: 2, y: 4),
+                                                within: raster.bounds, operation: .replace)
+        let stroke = try DrawingStroke(state, size: 1, mode: .oval, color: .white)
+        stroke.updateShape(from: CGPoint(x: -2, y: 0), to: CGPoint(x: 2, y: 4),
+                           constrained: false, style: .outline, interior: .black)
+        let pixels = try numbers(XCTUnwrap(stroke.result()).raster)
+        XCTAssertEqual(pixels.indices.filter { pixels[$0] != 0 }, [0,1,7,12,17,20,21])
+        let thick = try DrawingStroke(state, size: 5, mode: .oval, color: .white)
+        thick.updateShape(from: .zero, to: CGPoint(x: 4, y: 0), constrained: false, style: .filled, interior: .black)
+        XCTAssertEqual(thick.affectedBounds, CGRect(x: 0, y: 0, width: 3, height: 1))
+        thick.updateShape(from: .zero, to: CGPoint(x: 0, y: 4), constrained: false, style: .outline, interior: .black)
+        XCTAssertEqual(thick.affectedBounds, CGRect(x: 0, y: 0, width: 1, height: 5))
     }
 
     func testLineShiftAndPreviewReplacement() throws {
